@@ -4,6 +4,7 @@
 #include "gpu/device.h"
 #include "gpu/error.h"
 #include "gpu/formats.h"
+#include "gpu/resource_creation.h"
 
 #include <d3d12.h>
 #include <dxgi1_6.h>
@@ -40,8 +41,7 @@ void SwapChain::createSwapChain(const CommandQueue& queue, HWND window) {
 void SwapChain::createViewHeap() {
     const D3D12_DESCRIPTOR_HEAP_DESC description = {.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
                                                     .NumDescriptors = kBackBufferCount};
-    throwIfFailed(device_.native().CreateDescriptorHeap(&description, IID_PPV_ARGS(&viewHeap_)),
-                  "Create render target view heap");
+    viewHeap_ = createDescriptorHeap(device_, description);
 }
 
 void SwapChain::acquireBackBuffers() {
@@ -56,8 +56,7 @@ void SwapChain::acquireBackBuffers() {
 
     DXGI_SWAP_CHAIN_DESC1 description = {};
     throwIfFailed(swapChain_->GetDesc1(&description), "Get swap chain size");
-    width_ = description.Width;
-    height_ = description.Height;
+    size_ = {.width = description.Width, .height = description.Height};
 }
 
 std::size_t SwapChain::viewAddress(std::uint32_t bufferIndex) const {
@@ -69,10 +68,8 @@ std::size_t SwapChain::viewAddress(std::uint32_t bufferIndex) const {
 
 RenderTarget SwapChain::currentBackBuffer() const {
     const std::uint32_t index = swapChain_->GetCurrentBackBufferIndex();
-    return {.resource = backBuffers_[index].Get(),
-            .viewAddress = viewAddress(index),
-            .width = width_,
-            .height = height_};
+    return {
+        .resource = backBuffers_[index].Get(), .viewAddress = viewAddress(index), .size = size_};
 }
 
 void SwapChain::present() {

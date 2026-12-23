@@ -14,6 +14,7 @@ if ($env:VSCMD_VER -notlike '17.*') {
     }
 }
 
+$env:VCPKG_ROOT = Join-Path $visualStudio 'VC\vcpkg'
 $cmakeTools = Join-Path $visualStudio 'Common7\IDE\CommonExtensions\Microsoft\CMake'
 $env:PATH = @(
     (Join-Path $visualStudio 'VC\Tools\Llvm\x64\bin'),

@@ -17,6 +17,13 @@ class Device;
 // Two frames let the CPU record one while the GPU draws the other. More would add input latency.
 inline constexpr std::size_t kFramesInFlight = 2;
 
+// What is needed to record one frame.
+struct Frame {
+    CommandList& commandList;
+    // From 0 to kFramesInFlight - 1. The GPU no longer uses anything stored under this index.
+    std::size_t index;
+};
+
 // Hands out a command list per frame, and recycles its memory only once the GPU is done with it.
 class FrameScheduler {
 public:
@@ -29,7 +36,7 @@ public:
     FrameScheduler& operator=(FrameScheduler&&) = delete;
 
     // Waits for the GPU if it is still using the memory of the frame about to be recorded.
-    [[nodiscard]] CommandList& beginFrame();
+    [[nodiscard]] Frame beginFrame();
     void submitFrame();
 
 private:

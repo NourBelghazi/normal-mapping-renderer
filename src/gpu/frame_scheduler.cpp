@@ -25,14 +25,14 @@ FrameScheduler::createAllocators(const Device& device) {
     return allocators;
 }
 
-CommandList& FrameScheduler::beginFrame() {
+Frame FrameScheduler::beginFrame() {
     // Resetting an allocator the GPU is still reading from would corrupt the frame being drawn.
     queue_.waitFor(completionValues_[frameIndex_]);
 
     ID3D12CommandAllocator& allocator = *allocators_[frameIndex_].Get();
     throwIfFailed(allocator.Reset(), "Reset command allocator");
     commandList_.beginRecording(allocator);
-    return commandList_;
+    return {.commandList = commandList_, .index = frameIndex_};
 }
 
 void FrameScheduler::submitFrame() {

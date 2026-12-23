@@ -48,8 +48,7 @@ private:
     Microsoft::WRL::ComPtr<IDXGISwapChain3> swapChain_;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> viewHeap_;
     std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, kBackBufferCount> backBuffers_;
-    std::uint32_t width_ = 0;
-    std::uint32_t height_ = 0;
+    Extent size_;
 };
 
 } // namespace gpu

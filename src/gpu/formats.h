@@ -9,5 +9,7 @@ namespace gpu {
 // https://learn.microsoft.com/windows/win32/direct3ddxgi/converting-data-color-space
 inline constexpr DXGI_FORMAT kBackBufferFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
 inline constexpr DXGI_FORMAT kRenderTargetViewFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+inline constexpr DXGI_FORMAT kDepthFormat = DXGI_FORMAT_D32_FLOAT;
+inline constexpr DXGI_FORMAT kIndexFormat = DXGI_FORMAT_R32_UINT;
 
 } // namespace gpu

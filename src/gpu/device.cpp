@@ -6,6 +6,7 @@
 #include <d3d12.h>
 #include <d3d12sdklayers.h>
 #include <dxgi1_6.h>
+#include <filesystem>
 #include <stdexcept>
 
 using Microsoft::WRL::ComPtr;
@@ -43,15 +44,27 @@ void CALLBACK reportDebugMessage(D3D12_MESSAGE_CATEGORY /*category*/,
     std::fprintf(stderr, "[D3D12] %s\n", description);
 }
 
+ComPtr<IDXGIAdapter1> findAdapter(IDXGIFactory6& factory, Adapter adapter) {
+    ComPtr<IDXGIAdapter1> result;
+    if (adapter == Adapter::Warp) {
+        throwIfFailed(factory.EnumWarpAdapter(IID_PPV_ARGS(&result)), "Find the WARP adapter");
+        return result;
+    }
+    throwIfFailed(factory.EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,
+                                                     IID_PPV_ARGS(&result)),
+                  "Find a high-performance GPU");
+    return result;
+}
+
 } // namespace
 
-Device::Device() {
+Device::Device(Adapter adapter) {
     // The debug layer only watches devices created after it is enabled.
     if constexpr (kDebugLayerEnabled) {
         enableDebugLayer();
     }
     createFactory();
-    createDevice();
+    createDevice(adapter);
     if constexpr (kDebugLayerEnabled) {
         listenToDebugMessages();
     }
@@ -63,14 +76,15 @@ void Device::createFactory() {
     throwIfFailed(CreateDXGIFactory2(0, IID_PPV_ARGS(&factory_)), "Create DXGI factory");
 }
 
-void Device::createDevice() {
-    // Laptops expose an integrated and a discrete GPU: ask for the discrete one.
-    ComPtr<IDXGIAdapter1> adapter;
-    throwIfFailed(factory_->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,
-                                                       IID_PPV_ARGS(&adapter)),
-                  "Find a high-performance GPU");
-    throwIfFailed(D3D12CreateDevice(adapter.Get(), kMinimumFeatureLevel, IID_PPV_ARGS(&device_)),
-                  "Create D3D12 device");
+void Device::createDevice(Adapter adapter) {
+    const ComPtr<IDXGIAdapter1> nativeAdapter = findAdapter(*factory_.Get(), adapter);
+    throwIfFailed(
+        D3D12CreateDevice(nativeAdapter.Get(), kMinimumFeatureLevel, IID_PPV_ARGS(&device_)),
+        "Create D3D12 device");
+
+    DXGI_ADAPTER_DESC1 description = {};
+    throwIfFailed(nativeAdapter->GetDesc1(&description), "Get the name of the GPU");
+    adapterName_ = std::filesystem::path(description.Description).string();
 }
 
 void Device::listenToDebugMessages() {

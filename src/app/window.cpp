@@ -1,7 +1,12 @@
 #include "app/window.h"
 
+#include <imgui_impl_win32.h>
 #include <stdexcept>
 #include <utility>
+
+// ImGui leaves this declaration to its users, to keep windows.h out of its headers.
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND window, UINT message,
+                                                             WPARAM wParam, LPARAM lParam);
 
 namespace app {
 namespace {
@@ -61,6 +66,10 @@ bool Window::consumeResize() {
 // The signature is imposed by Win32.
 // NOLINTNEXTLINE(readability-function-size)
 LRESULT CALLBACK Window::handleMessage(HWND handle, UINT message, WPARAM wParam, LPARAM lParam) {
+    // Does nothing until the user interface exists.
+    if (ImGui_ImplWin32_WndProcHandler(handle, message, wParam, lParam) != 0) {
+        return 0;
+    }
     // Null until the constructor has attached the object. Win32 stores it as an integer.
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
     auto* const window = reinterpret_cast<Window*>(GetWindowLongPtrW(handle, GWLP_USERDATA));
