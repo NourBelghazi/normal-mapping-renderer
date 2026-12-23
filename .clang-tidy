@@ -1,0 +1,33 @@
+# -Wmissing-designated-field-initializers: omitted fields of D3D12 structures are zero by design.
+Checks: >
+  -*,
+  bugprone-*,
+  performance-*,
+  modernize-*,
+  readability-function-size,
+  readability-identifier-naming,
+  readability-magic-numbers,
+  readability-else-after-return,
+  readability-container-size-empty,
+  cppcoreguidelines-special-member-functions,
+  cppcoreguidelines-init-variables,
+  cppcoreguidelines-avoid-non-const-global-variables,
+  -modernize-use-trailing-return-type,
+  -bugprone-easily-swappable-parameters
+WarningsAsErrors: '*'
+ExtraArgs: ['-Wno-missing-designated-field-initializers']
+HeaderFilterRegex: '.*[\\/]src[\\/].*'
+CheckOptions:
+  readability-function-size.LineThreshold: 20
+  readability-function-size.ParameterThreshold: 3
+  readability-magic-numbers.IgnorePowersOf2IntegerValues: true
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.FunctionCase: camelBack
+  readability-identifier-naming.VariableCase: camelBack
+  readability-identifier-naming.ParameterCase: camelBack
+  readability-identifier-naming.PrivateMemberSuffix: _
+  readability-identifier-naming.GlobalConstantPrefix: k
+  readability-identifier-naming.GlobalConstantCase: CamelCase
