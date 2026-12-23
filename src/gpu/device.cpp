@@ -22,7 +22,8 @@ void enableDebugLayer() {
     if (result == DXGI_ERROR_SDK_COMPONENT_MISSING) {
         throw std::runtime_error(
             "The D3D12 debug layer is not installed. In an administrator PowerShell, run: "
-            "Add-WindowsCapability -Online -Name \"Tools.Graphics.DirectX~~~~0.0.1.0\"");
+            "Add-WindowsCapability -Online -Name \"Tools.Graphics.DirectX~~~~0.0.1.0\", then "
+            "restart Windows");
     }
     throwIfFailed(result, "Get D3D12 debug interface");
     debug->EnableDebugLayer();
