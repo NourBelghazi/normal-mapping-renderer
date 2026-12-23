@@ -1,3 +1,5 @@
+# _XM_NO_INTRINSICS_: Visual Studio ships clang-tidy without the cpuid.h that DirectXMath needs.
+# _CRT_USE_BUILTIN_OFFSETOF: clang rejects the offsetof of MSVC in constant expressions.
 # -Wmissing-designated-field-initializers: omitted fields of D3D12 structures are zero by design.
 Checks: >
   -*,
@@ -15,12 +17,14 @@ Checks: >
   -modernize-use-trailing-return-type,
   -bugprone-easily-swappable-parameters
 WarningsAsErrors: '*'
-ExtraArgs: ['-Wno-missing-designated-field-initializers']
+ExtraArgs: ['-Wno-missing-designated-field-initializers', '-D_XM_NO_INTRINSICS_',
+            '-D_CRT_USE_BUILTIN_OFFSETOF']
 HeaderFilterRegex: '.*[\\/]src[\\/].*'
 CheckOptions:
   readability-function-size.LineThreshold: 20
   readability-function-size.ParameterThreshold: 3
   readability-magic-numbers.IgnorePowersOf2IntegerValues: true
+  readability-magic-numbers.IgnoredFloatingPointValues: '0.5;1.0;2.0'
   readability-identifier-naming.ClassCase: CamelCase
   readability-identifier-naming.StructCase: CamelCase
   readability-identifier-naming.EnumCase: CamelCase

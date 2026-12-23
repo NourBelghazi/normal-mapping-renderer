@@ -42,13 +42,18 @@ function Invoke-ClangTidy([string[]]$Files) {
 
 Push-Location (Split-Path $PSScriptRoot)
 try {
-    $sources = (Get-ChildItem src -Recurse -Include *.h, *.cpp).FullName
+    $sources = (Get-ChildItem src, tests -Recurse -Include *.h, *.cpp).FullName
     $units = $sources | Where-Object { $_ -like '*.cpp' }
 
     Invoke-Step 'Only src/gpu includes D3D12' { Assert-D3D12StaysInGpu }
     Invoke-Step 'clang-format' { clang-format --dry-run --Werror $sources }
     Invoke-Step 'Configure' { cmake --preset debug --log-level=WARNING }
     Invoke-Step 'Build (/W4 /WX)' { cmake --build --preset debug }
+    Invoke-Step 'Unit tests' { & build/debug/bin/renderer_tests.exe --test-suite-exclude=render }
+    Invoke-Step 'Rendered images and D3D12 debug layer' {
+        & build/debug/bin/renderer_tests.exe --test-suite=render
+    }
+    # Last, because it takes the longest.
     Invoke-Step 'clang-tidy' { Invoke-ClangTidy $units }
     Write-Host 'All checks passed.'
 }
