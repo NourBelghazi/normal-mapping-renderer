@@ -25,7 +25,8 @@ std::vector<Vertex> unshareVertices(const Mesh& mesh) {
 }
 
 Mesh shareIdenticalVertices(std::span<const Vertex> corners) {
-    static_assert(sizeof(Vertex) == 12 * sizeof(float), "Padding would break the byte comparison");
+    static_assert(sizeof(Vertex) == 2 * sizeof(XMFLOAT3) + sizeof(XMFLOAT2) + sizeof(XMFLOAT4),
+                  "Padding would break the byte comparison");
     Mesh mesh;
     mesh.indices.reserve(corners.size());
     std::unordered_map<std::string_view, std::uint32_t> indexOfVertex;

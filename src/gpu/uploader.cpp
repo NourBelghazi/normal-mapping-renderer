@@ -33,6 +33,15 @@ ComPtr<ID3D12CommandAllocator> createAllocator(const Device& device) {
     return allocator;
 }
 
+D3D12_RESOURCE_DESC describeMipChain(std::span<const MipLevel> levels, TextureEncoding encoding) {
+    const DXGI_FORMAT format = encoding == TextureEncoding::Srgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB
+                                                                 : DXGI_FORMAT_R8G8B8A8_UNORM;
+    D3D12_RESOURCE_DESC description =
+        describeTexture(format, levels.front().width, levels.front().height);
+    description.MipLevels = static_cast<UINT16>(levels.size());
+    return description;
+}
+
 TextureLayout computeLayout(const Device& device, const D3D12_RESOURCE_DESC& description) {
     TextureLayout layout(description.MipLevels);
     device.native().GetCopyableFootprints(&description, 0, description.MipLevels, 0,
@@ -54,19 +63,17 @@ void writeLevels(ID3D12Resource& staging, const TextureLayout& layout,
     }
 }
 
-void recordLevelCopies(ID3D12GraphicsCommandList& list, ID3D12Resource& staging,
-                       ID3D12Resource& texture, const TextureLayout& layout) {
-    for (UINT level = 0; level < layout.footprints.size(); ++level) {
-        const D3D12_TEXTURE_COPY_LOCATION source = {.pResource = &staging,
-                                                    .Type =
-                                                        D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
-                                                    .PlacedFootprint = layout.footprints[level]};
-        const D3D12_TEXTURE_COPY_LOCATION destination = {
-            .pResource = &texture,
+D3D12_TEXTURE_COPY_LOCATION inBuffer(ID3D12Resource& buffer,
+                                     const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& footprint) {
+    return {.pResource = &buffer,
+            .Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
+            .PlacedFootprint = footprint};
+}
+
+D3D12_TEXTURE_COPY_LOCATION inTexture(ID3D12Resource& texture, UINT level) {
+    return {.pResource = &texture,
             .Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
             .SubresourceIndex = level};
-        list.CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
-    }
 }
 
 } // namespace
@@ -104,12 +111,7 @@ Resource Uploader::createBuffer(std::span<const std::byte> content) {
 }
 
 Resource Uploader::createTexture(std::span<const MipLevel> levels, TextureEncoding encoding) {
-    const DXGI_FORMAT format = encoding == TextureEncoding::Srgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB
-                                                                 : DXGI_FORMAT_R8G8B8A8_UNORM;
-    D3D12_RESOURCE_DESC description =
-        describeTexture(format, levels.front().width, levels.front().height);
-    description.MipLevels = static_cast<UINT16>(levels.size());
-
+    const D3D12_RESOURCE_DESC description = describeMipChain(levels, encoding);
     const TextureLayout layout = computeLayout(device_, description);
     ID3D12Resource& staging = createStagingBuffer(layout.totalByteCount);
     writeLevels(staging, layout, levels);
@@ -117,7 +119,11 @@ Resource Uploader::createTexture(std::span<const MipLevel> levels, TextureEncodi
     ComPtr<ID3D12Resource> texture = createCommittedResource(
         device_, {.description = description, .initialState = D3D12_RESOURCE_STATE_COPY_DEST},
         "texture");
-    recordLevelCopies(commandList_.native(), staging, *texture.Get(), layout);
+    for (UINT level = 0; level < description.MipLevels; ++level) {
+        const D3D12_TEXTURE_COPY_LOCATION source = inBuffer(staging, layout.footprints[level]);
+        const D3D12_TEXTURE_COPY_LOCATION destination = inTexture(*texture.Get(), level);
+        commandList_.native().CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+    }
     commandList_.transition(*texture.Get(), ResourceState::CopyDestination,
                             ResourceState::PixelShaderResource);
     return Resource(std::move(texture));

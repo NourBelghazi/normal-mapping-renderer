@@ -18,7 +18,7 @@ scene::Image renderOnWarp(const scene::Scene& scene, const renderer::ViewSetting
     const gpu::Device device(gpu::Adapter::Warp);
     renderer::HeadlessRenderer renderer(
         device, {.scene = scene, .shaderDirectory = SHADER_DIRECTORY, .targetSize = kImageSize});
-    const scene::Image image = renderer.render({.scene = scene, .settings = settings});
+    scene::Image image = renderer.render({.scene = scene, .settings = settings});
     CHECK(device.debugMessageCount() == 0);
     return image;
 }

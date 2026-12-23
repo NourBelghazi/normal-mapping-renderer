@@ -70,6 +70,8 @@ private:
     [[nodiscard]] GpuModel uploadModel(gpu::Uploader& uploader, const scene::Model& model);
     void bindFrameConstants(gpu::CommandList& commandList, const gpu::Extent& targetSize,
                             const DrawRequest& request);
+    void drawBothSides(gpu::CommandList& commandList, const gpu::RenderTarget& target,
+                       const DrawRequest& request);
     [[nodiscard]] std::vector<std::uint64_t> pushObjectConstants(const scene::Scene& scene);
     void drawModels(gpu::CommandList& commandList,
                     const std::vector<std::uint64_t>& objectConstants) const;

@@ -27,6 +27,7 @@ constexpr D3D12_STATIC_SAMPLER_DESC kRepeatingSampler = {
 std::vector<D3D12_ROOT_PARAMETER> describeParameters(const ShaderInputs& inputs,
                                                      const D3D12_DESCRIPTOR_RANGE& textures) {
     std::vector<D3D12_ROOT_PARAMETER> parameters;
+    parameters.reserve(inputs.constantBufferCount + 1);
     for (UINT index = 0; index < inputs.constantBufferCount; ++index) {
         parameters.push_back({.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV,
                               .Descriptor = {.ShaderRegister = index},

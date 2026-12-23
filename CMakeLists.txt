@@ -55,6 +55,9 @@ add_library(scene STATIC
 target_include_directories(scene PUBLIC src)
 target_include_directories(scene SYSTEM PRIVATE ${CGLTF_INCLUDE_DIR} ${Stb_INCLUDE_DIR})
 target_link_libraries(scene PRIVATE mikktspace::mikktspace)
+# The C libraries use standard functions that MSVC would replace with its own.
+set_source_files_properties(src/scene/third_party_implementations.cpp PROPERTIES
+    COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
 
 add_library(scene_renderer STATIC
     src/renderer/headless_renderer.cpp

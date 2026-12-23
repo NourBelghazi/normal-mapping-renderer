@@ -6,8 +6,8 @@
 
 namespace app {
 
-// Commands that run without a window, on the GPU that Windows prefers. Both return the number of messages
-// reported by the D3D12 debug layer.
+// Commands that run without a window, on the GPU that Windows prefers. Both return the number of
+// messages reported by the D3D12 debug layer.
 
 // Writes the pictures of the README to `outputDirectory`.
 std::uint32_t captureShowcase(const DataDirectories& directories,

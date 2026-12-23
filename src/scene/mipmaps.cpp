@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <utility>
 
 using namespace DirectX;
 
@@ -23,6 +22,8 @@ std::uint8_t toChannel(float unitValue) {
     return static_cast<std::uint8_t>(std::lround(unitValue * kMaxChannelValue));
 }
 
+// The numbers are those of the standard, which does not name them.
+// NOLINTBEGIN(readability-magic-numbers)
 // sRGB transfer functions: IEC 61966-2-1, also given in
 // https://registry.khronos.org/DataFormat/specs/1.3/dataformat.1.3.html#TRANSFER_SRGB
 float srgbToLinear(float encoded) {
@@ -36,6 +37,7 @@ float linearToSrgb(float linear) {
     return linear <= linearSegmentEnd ? linear * 12.92F
                                       : 1.055F * std::pow(linear, 1.0F / 2.4F) - 0.055F;
 }
+// NOLINTEND(readability-magic-numbers)
 
 std::array<float, kChannelValueCount> makeLinearValueTable() {
     std::array<float, kChannelValueCount> table = {};
@@ -110,9 +112,8 @@ Image halveImage(const Image& source, AverageBlock average) {
     return result;
 }
 
-std::vector<Image> buildMipChain(Image image, AverageBlock average) {
-    std::vector<Image> levels;
-    levels.push_back(std::move(image));
+std::vector<Image> buildMipChain(const Image& image, AverageBlock average) {
+    std::vector<Image> levels = {image};
     while (levels.back().width > 1 || levels.back().height > 1) {
         levels.push_back(halveImage(levels.back(), average));
     }
@@ -121,12 +122,12 @@ std::vector<Image> buildMipChain(Image image, AverageBlock average) {
 
 } // namespace
 
-std::vector<Image> buildColorMipChain(Image image) {
-    return buildMipChain(std::move(image), averageColors);
+std::vector<Image> buildColorMipChain(const Image& image) {
+    return buildMipChain(image, averageColors);
 }
 
-std::vector<Image> buildNormalMipChain(Image image) {
-    return buildMipChain(std::move(image), averageNormals);
+std::vector<Image> buildNormalMipChain(const Image& image) {
+    return buildMipChain(image, averageNormals);
 }
 
 } // namespace scene

@@ -5,6 +5,7 @@
 #include <utility>
 
 // ImGui leaves this declaration to its users, to keep windows.h out of its headers.
+// NOLINTNEXTLINE(readability-identifier-naming)
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND window, UINT message,
                                                              WPARAM wParam, LPARAM lParam);
 

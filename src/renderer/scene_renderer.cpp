@@ -37,7 +37,7 @@ struct FrameConstants {
     XMFLOAT3 lightColor;
     float ambientIntensity;
 };
-static_assert(sizeof(FrameConstants) == 7 * sizeof(XMFLOAT4));
+static_assert(offsetof(FrameConstants, lightPosition) == sizeof(XMFLOAT4X4) + sizeof(XMFLOAT4));
 
 struct ObjectConstants {
     XMFLOAT4X4 world;
@@ -147,12 +147,12 @@ void SceneRenderer::draw(const gpu::Frame& frame, const gpu::RenderTarget& targe
     constants_.beginFrame(frame.index);
     commandList.bindShaderInputs(rootSignature_, textures_);
     bindFrameConstants(commandList, target.size, request);
+    drawBothSides(commandList, target, request);
+}
+
+void SceneRenderer::drawBothSides(gpu::CommandList& commandList, const gpu::RenderTarget& target,
+                                  const DrawRequest& request) {
     const std::vector<std::uint64_t> objectConstants = pushObjectConstants(request.scene);
-
-    const ViewSettings& settings = request.settings;
-    const ViewPipelines& pipelines = pipelines_[static_cast<std::size_t>(settings.surfaceView)];
-    const std::uint32_t split = splitColumn(settings.splitPosition, target.size.width);
-
     const auto drawColumns = [&](const gpu::PixelColumns& columns,
                                  const gpu::GraphicsPipeline& pipeline) {
         if (columns.left == columns.right) {
@@ -162,6 +162,10 @@ void SceneRenderer::draw(const gpu::Frame& frame, const gpu::RenderTarget& targe
         commandList.bindPipeline(pipeline);
         drawModels(commandList, objectConstants);
     };
+
+    const ViewSettings& settings = request.settings;
+    const ViewPipelines& pipelines = pipelines_[static_cast<std::size_t>(settings.surfaceView)];
+    const std::uint32_t split = splitColumn(settings.splitPosition, target.size.width);
     drawColumns({.left = 0, .right = split}, pipelines.withoutNormalMapping);
     drawColumns({.left = split, .right = target.size.width}, pipelines.withNormalMapping);
 }

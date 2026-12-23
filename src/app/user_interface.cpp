@@ -19,7 +19,7 @@ constexpr float kMaxLightHeight = 8.0F;
 constexpr float kMaxLightIntensity = 80.0F;
 
 constexpr ImVec2 kPanelPosition = {16.0F, 16.0F};
-constexpr float kHandleHalfWidth = 8.0F;
+constexpr float kHandleWidth = 16.0F;
 constexpr float kHandleRadius = 9.0F;
 constexpr float kLineThickness = 2.0F;
 constexpr float kLabelMargin = 16.0F;
@@ -83,32 +83,39 @@ void drawSplitLabels(ImDrawList& drawList, float lineX, float bottom) {
     drawList.AddText({lineX + kLabelMargin, y}, kHandleColor, "Normal mapping on");
 }
 
-// An invisible window over the split line catches the mouse before the camera does.
-void drawSplitHandle(float& splitPosition) {
-    const ImVec2 screen = ImGui::GetIO().DisplaySize;
-    const float lineX = splitPosition * screen.x;
-    ImGui::SetNextWindowPos({lineX - kHandleHalfWidth, 0.0F});
-    ImGui::SetNextWindowSize({2.0F * kHandleHalfWidth, screen.y});
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0F, 0.0F});
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, {1.0F, 1.0F});
-    ImGui::Begin("Split", nullptr,
-                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground |
-                     ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
-                     ImGuiWindowFlags_NoBringToFrontOnFocus);
-    ImGui::InvisibleButton("Handle", {2.0F * kHandleHalfWidth, screen.y});
+void drawSplitLine(float lineX, float height) {
+    ImDrawList& drawList = *ImGui::GetBackgroundDrawList();
+    drawList.AddLine({lineX, 0.0F}, {lineX, height}, kHandleColor, kLineThickness);
+    drawList.AddCircleFilled({lineX, height / 2.0F}, kHandleRadius, kHandleColor);
+    drawSplitLabels(drawList, lineX, height);
+}
+
+void updateSplitButton(float& splitPosition, const ImVec2& screen) {
+    ImGui::InvisibleButton("Handle", {kHandleWidth, screen.y});
     if (ImGui::IsItemHovered() || ImGui::IsItemActive()) {
         ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
     }
     if (ImGui::IsItemActive()) {
         splitPosition = std::clamp(ImGui::GetIO().MousePos.x / screen.x, 0.0F, 1.0F);
     }
+}
+
+// An invisible window over the split line catches the mouse before the camera does.
+void drawSplitHandle(float& splitPosition) {
+    constexpr ImGuiWindowFlags invisible =
+        ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
+    const ImVec2 screen = ImGui::GetIO().DisplaySize;
+    const float lineX = splitPosition * screen.x;
+    ImGui::SetNextWindowPos({lineX - kHandleWidth / 2.0F, 0.0F});
+    ImGui::SetNextWindowSize({kHandleWidth, screen.y});
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0F, 0.0F});
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, {1.0F, 1.0F});
+    ImGui::Begin("Split", nullptr, invisible);
+    updateSplitButton(splitPosition, screen);
     ImGui::End();
     ImGui::PopStyleVar(2);
-
-    ImDrawList& drawList = *ImGui::GetBackgroundDrawList();
-    drawList.AddLine({lineX, 0.0F}, {lineX, screen.y}, kHandleColor, kLineThickness);
-    drawList.AddCircleFilled({lineX, screen.y / 2.0F}, kHandleRadius, kHandleColor);
-    drawSplitLabels(drawList, lineX, screen.y);
+    drawSplitLine(lineX, screen.y);
 }
 
 void moveCamera(scene::OrbitCamera& camera) {
