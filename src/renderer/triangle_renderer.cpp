@@ -19,11 +19,14 @@ TriangleRenderer::TriangleRenderer(const gpu::Device& device,
     : pipeline_(device, gpu::loadShaderProgram(shaderDirectory, "triangle")) {}
 
 void TriangleRenderer::draw(gpu::CommandList& commandList, const gpu::RenderTarget& target) const {
-    // TODO(milestone 1): two transitions are missing in this function.
+    commandList.transition(target, gpu::ResourceState::Present, gpu::ResourceState::RenderTarget);
+
     commandList.bindRenderTarget(target);
     commandList.clear(target, kBackgroundColor);
     commandList.bindPipeline(pipeline_);
     commandList.drawTriangles(kTriangleVertexCount);
+
+    commandList.transition(target, gpu::ResourceState::RenderTarget, gpu::ResourceState::Present);
 }
 
 } // namespace renderer

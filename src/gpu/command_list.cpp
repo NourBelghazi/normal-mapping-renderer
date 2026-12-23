@@ -9,6 +9,19 @@
 #include <stdexcept>
 
 namespace gpu {
+namespace {
+
+D3D12_RESOURCE_STATES toNativeState(ResourceState state) {
+    switch (state) {
+    case ResourceState::Present:
+        return D3D12_RESOURCE_STATE_PRESENT;
+    case ResourceState::RenderTarget:
+        return D3D12_RESOURCE_STATE_RENDER_TARGET;
+    }
+    throw std::invalid_argument("Unknown resource state");
+}
+
+} // namespace
 
 CommandList::CommandList(const Device& device, ID3D12CommandAllocator& allocator) {
     throwIfFailed(device.native().CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, &allocator,
@@ -28,11 +41,15 @@ void CommandList::endRecording() {
     throwIfFailed(list_->Close(), "Close command list");
 }
 
-void CommandList::transition([[maybe_unused]] const RenderTarget& target,
-                             [[maybe_unused]] ResourceState before,
-                             [[maybe_unused]] ResourceState after) {
-    // TODO(milestone 1).
-    throw std::logic_error("CommandList::transition is not implemented yet");
+void CommandList::transition(const RenderTarget& target, ResourceState before,
+                             ResourceState after) {
+    const D3D12_RESOURCE_BARRIER barrier = {
+        .Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION,
+        .Transition = {.pResource = target.resource,
+                       .Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                       .StateBefore = toNativeState(before),
+                       .StateAfter = toNativeState(after)}};
+    list_->ResourceBarrier(1, &barrier);
 }
 
 void CommandList::bindRenderTarget(const RenderTarget& target) {
