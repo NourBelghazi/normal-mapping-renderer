@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <span>
 
 namespace app {
 namespace {
@@ -15,6 +16,9 @@ constexpr std::size_t kMeasuredFrameCount = 3000;
 // Lets the GPU leave its power saving state before the measurement.
 constexpr std::size_t kWarmUpFrameCount = 3000;
 constexpr int kMeasurementRepetitions = 3;
+
+constexpr renderer::ViewSettings kWithoutNormalMapping = {.splitPosition = 1.0F};
+constexpr renderer::ViewSettings kWithNormalMapping = {.splitPosition = 0.0F};
 
 struct Capture {
     const char* fileName;
@@ -29,8 +33,12 @@ constexpr std::array<Capture, 5> kCaptures = {{
     {.fileName = "uvs.png", .settings = {.surfaceView = renderer::SurfaceView::Uvs}},
 }};
 
-constexpr renderer::ViewSettings kWithoutNormalMapping = {.splitPosition = 1.0F};
-constexpr renderer::ViewSettings kWithNormalMapping = {.splitPosition = 0.0F};
+// Taken closer to the helmet, where the relief is easier to see.
+constexpr float kCloseUpDistanceFactor = 0.62F;
+constexpr std::array<Capture, 2> kCloseUpCaptures = {{
+    {.fileName = "before.png", .settings = kWithoutNormalMapping},
+    {.fileName = "after.png", .settings = kWithNormalMapping},
+}};
 
 // `fraction` of the durations are shorter than the result: 0.5 gives the median.
 double percentile(std::vector<double> durations, double fraction) {
@@ -50,16 +58,21 @@ void printDurations(const char* label, const std::vector<double>& durations) {
 
 std::uint32_t captureShowcase(const DataDirectories& directories,
                               const std::filesystem::path& outputDirectory) {
-    const scene::Scene scene = scene::loadShowcaseScene(directories.assets);
+    scene::Scene scene = scene::loadShowcaseScene(directories.assets);
     const gpu::Device device(gpu::Adapter::HighPerformance);
     renderer::HeadlessRenderer renderer(
         device,
         {.scene = scene, .shaderDirectory = directories.shaders, .targetSize = kCaptureSize});
     std::filesystem::create_directories(outputDirectory);
-    for (const Capture& capture : kCaptures) {
-        scene::savePng(renderer.render({.scene = scene, .settings = capture.settings}),
-                       outputDirectory / capture.fileName);
-    }
+    const auto saveAll = [&](std::span<const Capture> captures) {
+        for (const Capture& capture : captures) {
+            scene::savePng(renderer.render({.scene = scene, .settings = capture.settings}),
+                           outputDirectory / capture.fileName);
+        }
+    };
+    saveAll(kCaptures);
+    scene.camera.zoom(kCloseUpDistanceFactor);
+    saveAll(kCloseUpCaptures);
     return device.debugMessageCount();
 }
 

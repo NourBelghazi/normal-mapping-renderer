@@ -1,12 +1,18 @@
 # Normal mapping renderer
 
-A small real-time renderer written with DirectX 12 and HLSL. A split screen compares the same scene
-without normal mapping (left) and with it (right).
+A small real-time renderer written with DirectX 12 and HLSL, focused on tangent-space normal
+mapping.
+
+| Before: without normal mapping | After: with normal mapping |
+|---|---|
+| ![The helmet looks smooth, with blurry highlights](docs/images/before.png) | ![Grooves, screws and seams appear on the helmet](docs/images/after.png) |
+
+Both images use the same triangles, colors, camera and light. Only the normal used for lighting
+changes: the grooves, screws, seams and engraved text on the right are not in the geometry.
+
+In the application, a split screen shows both versions at once, with a line to drag between them:
 
 ![Left: without normal mapping. Right: with normal mapping.](docs/images/split.png)
-
-The triangles, colors and light are identical on both sides. Only the normal used for lighting
-changes.
 
 ## Features
 
