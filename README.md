@@ -3,6 +3,8 @@
 A small real-time renderer written with DirectX 12 and HLSL, focused on tangent-space normal
 mapping.
 
+**[Run it in your browser](https://nourbelghazi.github.io/games/renderer/index.html)** (WebAssembly version, ported to WebGL 2)
+
 | Before: without normal mapping | After: with normal mapping |
 |---|---|
 | ![The helmet looks smooth, with blurry highlights](docs/images/before.png) | ![Grooves, screws and seams appear on the helmet](docs/images/after.png) |
